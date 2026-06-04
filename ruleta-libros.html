@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ruleta de libros</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f4ef;
+    --card: #ffffff;
+    --ink: #1a1714;
+    --ink2: #6b6560;
+    --ink3: #a09a94;
+    --accent: #c17f4a;
+    --accent-light: #f0e6d8;
+    --accent-dark: #8f5a2f;
+    --green: #4a7c5f;
+    --green-light: #dff0e7;
+    --border: #e8e2d9;
+    --shadow: 0 4px 24px rgba(26,23,20,0.08);
+    --shadow-lg: 0 12px 48px rgba(26,23,20,0.14);
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  .header-icon {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 0.75rem;
+  }
+
+  .header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.9rem;
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 0.4rem;
+  }
+
+  .header p {
+    font-size: 0.875rem;
+    color: var(--ink3);
+    font-weight: 300;
+  }
+
+  /* CONFIG CARD */
+  .config-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.25rem;
+    box-shadow: var(--shadow);
+  }
+
+  .config-card h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1rem;
+    color: var(--ink);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .field {
+    margin-bottom: 0.875rem;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ink2);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+  }
+
+  .field input {
+    width: 100%;
+    padding: 0.6rem 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    color: var(--ink);
+    background: var(--bg);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus { border-color: var(--accent); }
+  .field input::placeholder { color: var(--ink3); }
+
+  .field-hint {
+    font-size: 0.72rem;
+    color: var(--ink3);
+    margin-top: 0.25rem;
+  }
+
+  .save-btn {
+    width: 100%;
+    padding: 0.7rem;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    margin-top: 0.25rem;
+  }
+
+  .save-btn:hover { background: var(--accent-dark); }
+  .save-btn:active { transform: scale(0.98); }
+
+  .saved-badge {
+    display: none;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--green);
+    margin-top: 0.5rem;
+    font-weight: 500;
+  }
+
+  /* SPIN CARD */
+  .spin-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem 1.5rem;
+    box-shadow: var(--shadow);
+    text-align: center;
+  }
+
+  .status-msg {
+    font-size: 0.85rem;
+    color: var(--ink3);
+    margin-bottom: 1.5rem;
+    min-height: 1.2em;
+  }
+
+  .spin-btn {
+    width: 100%;
+    padding: 1rem;
+    background: var(--ink);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+  }
+
+  .spin-btn:hover { background: #2d2a27; }
+  .spin-btn:active { transform: scale(0.98); }
+  .spin-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .spin-icon {
+    font-size: 1.3rem;
+    display: inline-block;
+    transition: transform 0.6s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  .spin-btn:not(:disabled):hover .spin-icon {
+    transform: rotate(180deg);
+  }
+
+  /* MODAL OVERLAY */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(26,23,20,0.55);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    padding: 1rem;
+  }
+
+  .overlay.open {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--card);
+    border-radius: 20px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 360px;
+    box-shadow: var(--shadow-lg);
+    transform: translateY(16px) scale(0.97);
+    transition: transform 0.25s cubic-bezier(0.34,1.56,0.64,1);
+    text-align: center;
+  }
+
+  .overlay.open .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-book-icon {
+    font-size: 3rem;
+    display: block;
+    margin-bottom: 1rem;
+    animation: wiggle 0.5s ease 0.1s both;
+  }
+
+  @keyframes wiggle {
+    0% { transform: rotate(-8deg) scale(0.8); }
+    50% { transform: rotate(6deg) scale(1.1); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .modal-tag {
+    display: inline-block;
+    background: var(--accent-light);
+    color: var(--accent-dark);
+    font-size: 0.72rem;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    margin-bottom: 0.75rem;
+  }
+
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--ink);
+    line-height: 1.3;
+    margin-bottom: 0.35rem;
+  }
+
+  .modal-meta {
+    font-size: 0.85rem;
+    color: var(--ink3);
+    margin-bottom: 1.5rem;
+  }
+
+  .modal-question {
+    font-size: 0.95rem;
+    color: var(--ink2);
+    margin-bottom: 1.5rem;
+    font-style: italic;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 0.75rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .btn-yes {
+    flex: 1;
+    padding: 0.75rem;
+    background: var(--green);
+    color: white;
+    border: none;
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .btn-yes:hover { background: #3a6249; }
+  .btn-yes:active { transform: scale(0.97); }
+
+  .btn-no {
+    flex: 1;
+    padding: 0.75rem;
+    background: transparent;
+    color: var(--ink2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .btn-no:hover { background: var(--bg); }
+
+  .btn-reroll {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--ink3);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    cursor: pointer;
+    padding: 0.4rem;
+    transition: color 0.2s;
+  }
+
+  .btn-reroll:hover { color: var(--ink2); }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(12px);
+    background: var(--ink);
+    color: white;
+    padding: 0.6rem 1.25rem;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    white-space: nowrap;
+    z-index: 300;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .loading-dots::after {
+    content: '';
+    animation: dots 1.2s infinite;
+  }
+
+  @keyframes dots {
+    0%   { content: '.'; }
+    33%  { content: '..'; }
+    66%  { content: '...'; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <div class="header">
+    <span class="header-icon">📚</span>
+    <h1>Ruleta de libros</h1>
+    <p>¿Qué lees a continuación?</p>
+  </div>
+
+  <div class="config-card">
+    <h2>⚙️ Configuración</h2>
+    <div class="field">
+      <label>Token de integración</label>
+      <input type="password" id="inp-token" placeholder="secret_xxxxxxxxxxxx" />
+      <div class="field-hint">Tu token de "Ruleta de libros" del portal de desarrolladores</div>
+    </div>
+    <div class="field">
+      <label>ID de la base de datos</label>
+      <input type="text" id="inp-dbid" placeholder="22427ef2426b82ceba368177f56ceddf" />
+      <div class="field-hint">El ID largo de la URL de tu Book tracker</div>
+    </div>
+    <button class="save-btn" onclick="saveConfig()">Guardar configuración</button>
+    <div class="saved-badge" id="saved-badge">✓ Configuración guardada</div>
+  </div>
+
+  <div class="spin-card">
+    <div class="status-msg" id="status-msg">Configura el token y la base de datos arriba para empezar</div>
+    <button class="spin-btn" id="spin-btn" onclick="spin()" disabled>
+      <span class="spin-icon">✦</span>
+      Sorpréndeme
+    </button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="closeOverlay(event)">
+  <div class="modal">
+    <span class="modal-book-icon" id="m-emoji">📖</span>
+    <div class="modal-tag" id="m-saga"></div>
+    <div class="modal-title" id="m-title">Título del libro</div>
+    <div class="modal-meta" id="m-meta"></div>
+    <div class="modal-question">¿Empezamos con este?</div>
+    <div class="modal-actions">
+      <button class="btn-yes" onclick="markAsReading()">📖 ¡Lo leo!</button>
+      <button class="btn-no" onclick="closeOverlay()">Paso</button>
+    </div>
+    <button class="btn-reroll" onclick="spin()">↻ Dame otro libro</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PROXY = "https://api.allorigins.win/raw?url=";
+const NOTION_API = "https://api.notion.com/v2/databases/";
+
+let books = [];
+let currentBook = null;
+const emojis = ["📖","🔖","✨","🌙","🍃","🌿","☕","🧩","🌸","🦋","🌺","📜"];
+
+function saveConfig() {
+  const token = document.getElementById("inp-token").value.trim();
+  const dbid  = document.getElementById("inp-dbid").value.trim();
+  if (!token || !dbid) { showToast("Rellena los dos campos"); return; }
+  localStorage.setItem("rl_token", token);
+  localStorage.setItem("rl_dbid", dbid);
+  document.getElementById("saved-badge").style.display = "block";
+  document.getElementById("status-msg").textContent = "Configuración lista — haz clic para obtener un libro al azar";
+  document.getElementById("spin-btn").disabled = false;
+  showToast("✓ Guardado");
+}
+
+function loadConfig() {
+  const token = localStorage.getItem("rl_token");
+  const dbid  = localStorage.getItem("rl_dbid");
+  if (token && dbid) {
+    document.getElementById("inp-token").value = token;
+    document.getElementById("inp-dbid").value  = dbid;
+    document.getElementById("spin-btn").disabled = false;
+    document.getElementById("status-msg").textContent = "Configuración lista — haz clic para obtener un libro al azar";
+    document.getElementById("saved-badge").style.display = "block";
+  }
+}
+
+async function fetchBooks() {
+  const token = localStorage.getItem("rl_token");
+  const dbid  = localStorage.getItem("rl_dbid");
+  if (!token || !dbid) return;
+
+  const url = `https://api.notion.com/v1/databases/${dbid}/query`;
+  const body = JSON.stringify({
+    filter: {
+      property: "Status",
+      status: { equals: "not started" }
+    },
+    page_size: 100
+  });
+
+  const proxied = PROXY + encodeURIComponent(url) +
+    `&method=POST` +
+    `&headers=${encodeURIComponent(JSON.stringify({
+      "Authorization": "Bearer " + token,
+      "Notion-Version": "2022-06-28",
+      "Content-Type": "application/json"
+    }))}` +
+    `&body=${encodeURIComponent(body)}`;
+
+  // Llamada directa (funciona si Notion permite CORS desde el host del widget)
+  try {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Notion-Version": "2022-06-28",
+        "Content-Type": "application/json"
+      },
+      body
+    });
+
+    if (!res.ok) throw new Error("API error " + res.status);
+    const data = await res.json();
+    return parseBooks(data.results);
+  } catch(e) {
+    // Si hay error de CORS, intentamos via proxy
+    try {
+      const res2 = await fetch(proxied);
+      const data = await res2.json();
+      return parseBooks(data.results || []);
+    } catch(e2) {
+      throw new Error("No se pudo conectar con Notion. Comprueba el token y el ID.");
+    }
+  }
+}
+
+function parseBooks(results) {
+  return results.map(page => {
+    const props = page.properties;
+    const title = props.Name?.title?.[0]?.plain_text ||
+                  props.Título?.title?.[0]?.plain_text ||
+                  props.Title?.title?.[0]?.plain_text || "Sin título";
+    const saga  = props.Saga?.select?.name || props.Saga?.multi_select?.[0]?.name || "";
+    const pages = props["total pages"]?.number || null;
+    return { id: page.id, title, saga, pages };
+  });
+}
+
+async function spin() {
+  const btn = document.getElementById("spin-btn");
+  const msg = document.getElementById("status-msg");
+  btn.disabled = true;
+  msg.innerHTML = '<span class="loading-dots">Buscando libros</span>';
+
+  try {
+    books = await fetchBooks();
+    if (!books || books.length === 0) {
+      msg.textContent = "No hay libros con estado 'not started'";
+      btn.disabled = false;
+      return;
+    }
+    const book = books[Math.floor(Math.random() * books.length)];
+    currentBook = book;
+    showModal(book);
+    msg.textContent = `${books.length} libros pendientes encontrados`;
+  } catch(e) {
+    msg.textContent = e.message;
+    showToast("❌ " + e.message);
+  }
+
+  btn.disabled = false;
+}
+
+function showModal(book) {
+  document.getElementById("m-emoji").textContent = emojis[Math.floor(Math.random() * emojis.length)];
+  document.getElementById("m-title").textContent = book.title;
+  document.getElementById("m-saga").textContent  = book.saga || "Sin saga";
+  document.getElementById("m-saga").style.display = book.saga ? "inline-block" : "none";
+  document.getElementById("m-meta").textContent  = book.pages ? `${book.pages} páginas` : "";
+  document.getElementById("overlay").classList.add("open");
+}
+
+function closeOverlay(e) {
+  if (!e || e.target === document.getElementById("overlay")) {
+    document.getElementById("overlay").classList.remove("open");
+  }
+}
+
+async function markAsReading() {
+  if (!currentBook) return;
+  closeOverlay();
+  showToast(`📚 "${currentBook.title}" — ¡a por ello!`);
+
+  const token = localStorage.getItem("rl_token");
+  try {
+    await fetch(`https://api.notion.com/v1/pages/${currentBook.id}`, {
+      method: "PATCH",
+      headers: {
+        "Authorization": "Bearer " + token,
+        "Notion-Version": "2022-06-28",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        properties: {
+          Status: { status: { name: "In progress" } }
+        }
+      })
+    });
+  } catch(e) {
+    // Si falla el update por CORS, no pasa nada — el libro está elegido
+  }
+}
+
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  setTimeout(() => t.classList.remove("show"), 2800);
+}
+
+loadConfig();
+</script>
+</body>
+</html>
